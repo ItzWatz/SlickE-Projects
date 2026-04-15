@@ -1,0 +1,384 @@
+initGPIO(C_PIN_01, OUTPUT)
+initGPIO(C_PIN_02, OUTPUT)
+initGPIO(C_PIN_03, OUTPUT)
+
+state:int = 0
+lives:int = 3
+streak:int = 0
+gameCoins:int = 0
+bonusCoins:int = 0
+livesReward:int = 0
+jarCoins:int = 0
+answer:int = 0
+showTimer:long = 0
+wasCorrect:bool = false
+coinDisplay:int = 0
+coinTarget:int = 0
+coinTimer:long = 0
+coinDelay:int = 200
+flashLED:int = 0
+
+userChoice:int = -1
+animTimer:long = 0
+
+triR:int = 0
+triG:int = 0
+triB:int = 0
+
+debugRGB:bool = false
+assistMode:bool = false
+difficulty:int = 0
+
+# -------------------------------
+# LED Helpers
+# -------------------------------
+
+def setLEDs(r, y, g):
+    writeGPIO(C_PIN_03, r)
+    writeGPIO(C_PIN_02, y)
+    writeGPIO(C_PIN_01, g)
+
+def livesToLEDs(l):
+    if l <= 0:
+        setLEDs(false, false, false)
+    elif l == 1:
+        setLEDs(true, false, false)
+    elif l == 2:
+        setLEDs(false, true, false)
+    elif l == 3:
+        setLEDs(false, false, true)
+    elif l == 4:
+        setLEDs(false, true, true)
+    else:
+        setLEDs(true, true, true)
+
+def endGameRainbow():
+    for i in 4:
+        setLEDs(true, false, false)
+        delay(100)
+        setLEDs(false, true, false)
+        delay(100)
+        setLEDs(false, false, true)
+        delay(100)
+    setLEDs(false, false, false)
+
+
+def flashRandomLED():
+    r:int = random(0, 3)
+    if r == 0:
+        setLEDs(true, false, false)
+    elif r == 1:
+        setLEDs(false, true, false)
+    else:
+        setLEDs(false, false, true)
+    delay(30)
+    setLEDs(false, false, false)
+
+# -------------------------------
+# RANDOM COLOR GENERATION
+# -------------------------------
+
+def generateRandomHue():
+    triR = random(0, 256)
+    triG = random(0, 256)
+    triB = random(0, 256)
+
+    if triR >= triG and triR >= triB:
+        answer = 0
+    elif triB >= triR and triB >= triG:
+        answer = 1
+    else:
+        answer = 2
+
+# -------------------------------
+# DRAWING
+# -------------------------------
+
+def drawStartMenu():
+    background(20, 20, 40)
+
+    fill(255, 220, 50)
+    textFont(FONT_ROBOTO_24)
+    drawText(30, 40, "COLOR GUESSER")
+
+    fill(255, 255, 255)
+    textFont(FONT_ROBOTO_16)
+    drawText(30, 80, "LEFT = RED")
+    drawText(30, 110, "MID = BLUE")
+    drawText(30, 140, "RIGHT = GREEN")
+
+    fill(200, 150, 0)
+    drawRectangle(170, 170, 50, 50)
+    fill(255, 215, 0)
+    drawText(175, 200, "" + jarCoins)
+
+    fill(180, 180, 255)
+    drawText(30, 220, "Press any button")
+
+    update()
+
+def drawGameScreen():
+    background(15, 15, 30)
+
+    fill(200, 0, 0)
+    drawTriangle(0, 0, 0, 240, 120, 120)
+
+    fill(0, 80, 255)
+    drawTriangle(0, 0, 240, 0, 120, 120)
+
+    fill(0, 160, 0)
+    drawTriangle(240, 0, 240, 240, 120, 120)
+
+    fill(triR, triG, triB)
+    drawTriangle(0, 240, 240, 240, 120, 120)
+
+    fill(255, 255, 255)
+    textFont(FONT_ROBOTO_24)
+    drawText(60, 110, "Pick a Color!")
+
+    fill(255, 120, 200)
+    textFont(FONT_ROBOTO_16)
+    drawText(10, 225, "Lives: " + lives)
+
+    fill(255, 215, 0)
+    drawText(160, 225, "Coins: " + gameCoins)
+
+    update()
+
+def drawRevealScreen():
+    background(10, 10, 10)
+
+    if userChoice == 0:
+        fill(200, 0, 0)
+    elif userChoice == 1:
+        fill(0, 80, 255)
+    else:
+        fill(0, 160, 0)
+
+    drawTriangle(0, 0, 0, 240, 120, 120)
+    drawTriangle(0, 0, 240, 0, 120, 120)
+    drawTriangle(240, 0, 240, 240, 120, 120)
+
+    if answer == 0:
+        fill(200, 0, 0)
+    elif answer == 1:
+        fill(0, 80, 255)
+    else:
+        fill(0, 160, 0)
+
+    drawTriangle(0, 240, 240, 240, 120, 120)
+
+    if userChoice == answer:
+        fill(100, 255, 150)
+        drawText(80, 110, "CORRECT")
+    else:
+        fill(255, 100, 100)
+        drawText(90, 110, "WRONG")
+
+    update()
+
+def drawResultScreen():
+    if wasCorrect:
+        background(0, 100, 40)
+        fill(100, 255, 150)
+        textFont(FONT_ROBOTO_24)
+        drawText(40, 90, "CORRECT!")
+
+        fill(255, 255, 255)
+        textFont(FONT_ROBOTO_16)
+        drawText(40, 130, "+" + 1 + " coins")
+        if bonusCoins > 0
+            drawText(40, 160, "+" + bonusCoins + " BONUS coins!")
+        if livesReward > 0
+            drawText(40, 160, "+" + 1 + " EXTRA life!")
+
+    else:
+        background(120, 0, 0)
+        fill(255, 100, 100)
+        textFont(FONT_ROBOTO_24)
+        drawText(50, 90, "WRONG!")
+
+        fill(255, 255, 255)
+        textFont(FONT_ROBOTO_16)
+        drawText(40, 130, "Lives left: " + lives)
+
+    update()
+
+def drawGameOver():
+    background(40, 10, 10)
+    fill(255, 80, 80)
+    textFont(FONT_ROBOTO_32)
+    drawText(50, 80, "GAME OVER")
+
+    fill(255, 255, 255)
+    textFont(FONT_ROBOTO_24)
+    drawText(50, 140, "Coins: " + gameCoins)
+
+    update()
+
+def drawCoinCount():
+    background(20, 10, 50)
+    fill(255, 200, 0)
+    textFont(FONT_ROBOTO_32)
+    drawText(60, 80, "COIN")
+
+    fill(255, 255, 255)
+    drawText(80, 150, "" + coinDisplay)
+
+    update()
+
+def drawJar():
+    background(30, 20, 0)
+    fill(200, 150, 0)
+    drawRectangle(75, 60, 90, 130)
+
+    fill(255, 215, 0)
+    textFont(FONT_ROBOTO_32)
+    drawText(90, 120, "" + jarCoins)
+
+    fill(255, 255, 255)
+    textFont(FONT_ROBOTO_16)
+    drawText(55, 210, "COIN JAR")
+
+    update()
+
+# -------------------------------
+# GAME LOGIC
+# -------------------------------
+
+def startNewGame():
+    lives = 3
+    streak = 0
+    gameCoins = 0
+    generateRandomHue()
+    state = 1
+
+def processGuess(g:int):
+    bonusCoins = 0
+    livesReward = 0
+
+    if g == answer:
+        gameCoins += 1
+        streak += 1
+        wasCorrect = true
+
+        if streak == 3:
+            bonusCoins += 3
+        elif streak == 5:
+            livesReward = 1
+            lives += livesReward
+            if lives > 5:
+                lives = 5
+        elif streak == 9:
+            bonusCoins += 25
+        elif streak == 12:
+            livesReward = 1
+            lives += livesReward
+    
+    else:
+        streak = 0
+        lives--
+        wasCorrect = false
+
+    gameCoins += bonusCoins
+    livesToLEDs(lives)
+    state = 2
+    showTimer = millis()
+
+def startCoinCount():
+    coinDisplay = 0
+    coinTarget = gameCoins
+    coinDelay = 200
+    coinTimer = millis()
+    state = 4
+
+# -------------------------------
+# EVENTS
+# -------------------------------
+
+def onDraw():
+    if state == 0:
+        drawStartMenu()
+
+    elif state == 1:
+        livesToLEDs(lives)
+        drawGameScreen()
+
+    elif state == 2:
+        drawRevealScreen()
+
+        if millis() - showTimer > 900:
+            state = 25
+            showTimer = millis()
+
+    elif state == 25:
+        drawResultScreen()
+
+        if millis() - showTimer > 1200:
+            if lives <= 0:
+                state = 3
+            else:
+                generateRandomHue()
+                state = 1
+
+    elif state == 3:
+        drawGameOver()
+        delay(1200)
+        endGameRainbow()
+        delay(300)
+        startCoinCount()
+
+    elif state == 4:
+        drawCoinCount()
+
+        if millis() - coinTimer > coinDelay:
+            coinTimer = millis()
+
+            if coinDisplay < coinTarget:
+                coinDisplay = coinDisplay + 1
+                flashRandomLED()
+
+                progress:int = (coinDisplay * 100) / (coinTarget + 1)
+
+                if progress < 30:
+                    coinDelay = 180
+                elif progress < 60:
+                    coinDelay = 100
+                elif progress < 80:
+                    coinDelay = 50
+                elif progress < 95:
+                    coinDelay = 20
+                else:
+                    coinDelay = 8
+
+            else:
+                setLEDs(false, false, false)
+                delay(600)
+                jarCoins += gameCoins
+                drawJar()
+                state = 5
+
+    elif state == 5:
+        drawJar()
+
+def onClick():
+    b:buttons = getButtons()
+
+    if state == 0:
+        startNewGame()
+        return
+
+    if state == 5:
+        state = 0
+        return
+
+    if state == 1:
+        if b.left:
+            userChoice = 0
+            processGuess(0)
+        elif b.up:
+            userChoice = 1
+            processGuess(1)
+        elif b.right:
+            userChoice = 2
+            processGuess(2)
